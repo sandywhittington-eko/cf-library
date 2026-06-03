@@ -1,0 +1,309 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Capture Factory Library</title>
+<style>
+  *, *::before, *::after { box-sizing: border-box; margin: 0; padding: 0; }
+  :root {
+    --bg: #ffffff; --bg2: #f5f5f3; --bg3: #eeecea;
+    --text: #1a1a1a; --text2: #666; --text3: #999;
+    --border: rgba(0,0,0,0.12); --border2: rgba(0,0,0,0.22);
+    --success-bg: #eaf3de; --success-text: #27500a;
+    --warn-bg: #faeeda; --warn-text: #633806;
+    --radius: 10px; --radius-sm: 7px;
+    --blue-bg: #e6f1fb; --blue-text: #0c447c;
+    --pink-bg: #fbeaf0; --pink-text: #72243e;
+    --purple-bg: #eeedfe; --purple-text: #3c3489;
+    --green-bg: #eaf3de; --green-text: #27500a;
+    --coral-bg: #faece7; --coral-text: #712b13;
+    --teal-bg: #e1f5ee; --teal-text: #085041;
+    --amber-bg: #faeeda; --amber-text: #633806;
+    --gray-bg: #f1efe8; --gray-text: #444441;
+    --red-bg: #fcebeb; --red-text: #791f1f;
+  }
+  @media (prefers-color-scheme: dark) {
+    :root {
+      --bg: #1a1a1a; --bg2: #242424; --bg3: #2e2e2e;
+      --text: #f0f0f0; --text2: #aaa; --text3: #666;
+      --border: rgba(255,255,255,0.1); --border2: rgba(255,255,255,0.2);
+      --success-bg: #173404; --success-text: #c0dd97;
+      --warn-bg: #412402; --warn-text: #fac775;
+    }
+  }
+  body { font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', sans-serif; background: var(--bg3); color: var(--text); min-height: 100vh; }
+  header { background: var(--bg); border-bottom: 0.5px solid var(--border); padding: 14px 16px; position: sticky; top: 0; z-index: 10; }
+  header h1 { font-size: 17px; font-weight: 600; }
+  header p { font-size: 12px; color: var(--text2); margin-top: 1px; }
+  .stats { display: grid; grid-template-columns: repeat(3,1fr); gap: 8px; padding: 12px 12px 0; }
+  .stat { background: var(--bg); border-radius: var(--radius-sm); padding: 10px 12px; text-align: center; }
+  .stat-n { font-size: 22px; font-weight: 600; }
+  .stat-l { font-size: 11px; color: var(--text2); margin-top: 1px; }
+  .controls { padding: 10px 12px; display: flex; flex-direction: column; gap: 8px; }
+  .controls input, .controls select {
+    width: 100%; padding: 10px 12px; font-size: 15px;
+    background: var(--bg); border: 0.5px solid var(--border2);
+    border-radius: var(--radius-sm); color: var(--text); outline: none;
+    -webkit-appearance: none; appearance: none;
+  }
+  .controls input:focus, .controls select:focus { border-color: #378add; }
+  .tabs { display: flex; border-bottom: 0.5px solid var(--border); background: var(--bg); }
+  .tab { flex: 1; padding: 10px; font-size: 13px; text-align: center; background: none; border: none; border-bottom: 2px solid transparent; color: var(--text2); cursor: pointer; }
+  .tab.active { color: var(--text); border-bottom-color: var(--text); font-weight: 500; }
+  .list { padding: 10px 12px 80px; }
+  .card { background: var(--bg); border-radius: var(--radius); border: 0.5px solid var(--border); padding: 12px 14px; margin-bottom: 8px; }
+  .card-title { font-size: 15px; font-weight: 500; margin-bottom: 2px; }
+  .card-author { font-size: 13px; color: var(--text2); margin-bottom: 8px; }
+  .card-bottom { display: flex; align-items: center; justify-content: space-between; gap: 8px; flex-wrap: wrap; }
+  .cat-badge { font-size: 11px; padding: 3px 8px; border-radius: 20px; white-space: nowrap; }
+  .status-row { display: flex; align-items: center; gap: 8px; flex-wrap: wrap; margin-top: 8px; padding-top: 8px; border-top: 0.5px solid var(--border); }
+  .status-badge { font-size: 12px; padding: 4px 10px; border-radius: 20px; flex: 1; text-align: center; }
+  .available { background: var(--success-bg); color: var(--success-text); }
+  .checked-out { background: var(--warn-bg); color: var(--warn-text); }
+  .btn { padding: 9px 16px; border-radius: var(--radius-sm); font-size: 14px; font-weight: 500; cursor: pointer; border: 0.5px solid var(--border2); background: var(--bg2); color: var(--text); -webkit-tap-highlight-color: transparent; }
+  .btn:active { transform: scale(0.97); }
+  .btn-checkout { background: #1d9e75; border-color: #0f6e56; color: #fff; }
+  .btn-return { background: var(--warn-bg); border-color: #ca9a38; color: var(--warn-text); }
+  .overlay { display: none; position: fixed; inset: 0; background: rgba(0,0,0,0.5); z-index: 50; align-items: flex-end; justify-content: center; }
+  .overlay.open { display: flex; }
+  .sheet { background: var(--bg); border-radius: 18px 18px 0 0; padding: 20px 20px 40px; width: 100%; max-width: 500px; }
+  .sheet-handle { width: 36px; height: 4px; background: var(--border2); border-radius: 2px; margin: 0 auto 16px; }
+  .sheet h2 { font-size: 17px; font-weight: 600; margin-bottom: 4px; }
+  .sheet .sub { font-size: 13px; color: var(--text2); margin-bottom: 18px; }
+  .sheet label { font-size: 13px; color: var(--text2); display: block; margin-bottom: 6px; }
+  .sheet input { width: 100%; padding: 12px 14px; font-size: 16px; background: var(--bg2); border: 0.5px solid var(--border2); border-radius: var(--radius-sm); color: var(--text); outline: none; margin-bottom: 16px; -webkit-appearance: none; }
+  .sheet input:focus { border-color: #378add; }
+  .sheet-actions { display: flex; gap: 10px; }
+  .sheet-actions .btn { flex: 1; text-align: center; }
+  .empty { text-align: center; padding: 40px 20px; color: var(--text2); font-size: 14px; }
+  .toast { position: fixed; bottom: 20px; left: 50%; transform: translateX(-50%); background: #1a1a1a; color: #fff; padding: 10px 20px; border-radius: 20px; font-size: 14px; z-index: 100; display: none; white-space: nowrap; }
+  @media (prefers-color-scheme: dark) { .toast { background: #f0f0f0; color: #1a1a1a; } }
+  .cat-photo { background: #e6f1fb; color: #0c447c; }
+  .cat-fashion { background: #fbeaf0; color: #72243e; }
+  .cat-art { background: #eeedfe; color: #3c3489; }
+  .cat-food { background: #eaf3de; color: #27500a; }
+  .cat-film { background: #faece7; color: #712b13; }
+  .cat-ai { background: #e1f5ee; color: #085041; }
+  .cat-leadership { background: #faeeda; color: #633806; }
+  .cat-fiction { background: #f1efe8; color: #444441; }
+  .cat-places { background: #fcebeb; color: #791f1f; }
+</style>
+</head>
+<body>
+
+<header>
+  <h1>📚 Capture Factory Library</h1>
+  <p>Check out and return books</p>
+</header>
+
+<div class="stats" id="stats"></div>
+
+<div class="controls">
+  <input type="search" id="search" placeholder="Search title or author…" oninput="render()" autocomplete="off">
+  <select id="catFilter" onchange="render()">
+    <option value="">All categories</option>
+    <option>Photography & Visual Arts</option>
+    <option>Fashion & Design</option>
+    <option>Art & Creativity</option>
+    <option>Food & Food Styling</option>
+    <option>Film & Entertainment</option>
+    <option>AI & Technology</option>
+    <option>Leadership & Development</option>
+    <option>Fiction</option>
+    <option>Narrative Nonfiction & Places</option>
+  </select>
+</div>
+
+<div class="tabs">
+  <button class="tab active" onclick="setTab('all',this)">All</button>
+  <button class="tab" onclick="setTab('available',this)">Available</button>
+  <button class="tab" onclick="setTab('out',this)">Checked out</button>
+</div>
+
+<div class="list" id="list"></div>
+
+<div class="overlay" id="checkoutSheet">
+  <div class="sheet">
+    <div class="sheet-handle"></div>
+    <h2 id="sheetTitle"></h2>
+    <p class="sub" id="sheetAuthor"></p>
+    <label>Your name</label>
+    <input type="text" id="borrowerName" placeholder="Enter your full name…" autocomplete="name">
+    <div class="sheet-actions">
+      <button class="btn" onclick="closeSheet()">Cancel</button>
+      <button class="btn btn-checkout" onclick="confirmCheckout()">Check out ✓</button>
+    </div>
+  </div>
+</div>
+
+<div class="overlay" id="returnSheet">
+  <div class="sheet">
+    <div class="sheet-handle"></div>
+    <h2 id="returnTitle"></h2>
+    <p class="sub" id="returnMeta"></p>
+    <p style="font-size:15px; margin-bottom:20px; color:var(--text2)">Return this book to the library shelf?</p>
+    <div class="sheet-actions">
+      <button class="btn" onclick="closeReturnSheet()">Cancel</button>
+      <button class="btn btn-return" onclick="confirmReturn()">Return book</button>
+    </div>
+  </div>
+</div>
+
+<div class="toast" id="toast"></div>
+
+<script>
+const BOOKS = [
+  {id:1, title:"Ernst Haas: New York in Color", author:"Phillip Prodger", cat:"Photography & Visual Arts"},
+  {id:2, title:"Fred Herzog: Modern Color", author:"Fred Herzog", cat:"Photography & Visual Arts"},
+  {id:3, title:"Alex Webb: The Suffering of Light", author:"Alex Webb", cat:"Photography & Visual Arts"},
+  {id:4, title:"National Geographic Photo Ark Wonders", author:"Joel Sartore", cat:"Photography & Visual Arts"},
+  {id:5, title:"The Creative Act: A Way of Being", author:"Rick Rubin", cat:"Photography & Visual Arts"},
+  {id:6, title:"Annie Leibovitz at Work", author:"Annie Leibovitz", cat:"Photography & Visual Arts"},
+  {id:7, title:"Alternative History of Photography", author:"Phillip Prodger", cat:"Photography & Visual Arts"},
+  {id:8, title:"A World in Common", author:"Osei Bonsu (ed.)", cat:"Photography & Visual Arts"},
+  {id:9, title:"Art Firsts", author:"Nick Trend", cat:"Photography & Visual Arts"},
+  {id:10, title:"The Style Thesaurus", author:"Hannah Kane", cat:"Photography & Visual Arts"},
+  {id:11, title:"Vogue: The Illustrated History", author:"Hamish Bowles", cat:"Fashion & Design"},
+  {id:12, title:"Fashioning America: Grit to Glamour", author:"Michelle Tolini Finamore", cat:"Fashion & Design"},
+  {id:13, title:"Your Brain on Art", author:"Susan Magsamen & Ivy Ross", cat:"Art & Creativity"},
+  {id:14, title:"Crafting America", author:"Jen Padgett & Glenn Adamson", cat:"Art & Creativity"},
+  {id:15, title:"15-Minute Art Drawing", author:"Jessica Smith", cat:"Art & Creativity"},
+  {id:16, title:"Picture Perfect Food", author:"Joanie Simon", cat:"Food & Food Styling"},
+  {id:17, title:"The Complete Guide to Food Photography", author:"Beata Lubas", cat:"Food & Food Styling"},
+  {id:18, title:"The Secret History of Food", author:"Matt Siegel", cat:"Food & Food Styling"},
+  {id:19, title:"An Edible History of Humanity", author:"Tom Standage", cat:"Food & Food Styling"},
+  {id:20, title:"Alternative Movie Posters", author:"Matthew Chojnacki", cat:"Film & Entertainment"},
+  {id:21, title:"Colors of Film: 50 Palettes", author:"Charles Bramesco", cat:"Film & Entertainment"},
+  {id:22, title:"Claude Unleashed", author:"Joseph Green", cat:"AI & Technology"},
+  {id:23, title:"AI for Good", author:"Josh Tyrangiel", cat:"AI & Technology"},
+  {id:24, title:"Primal Leadership", author:"Daniel Goleman", cat:"Leadership & Development"},
+  {id:25, title:"The 7 Habits of Highly Effective People", author:"Stephen Covey", cat:"Leadership & Development"},
+  {id:26, title:"To Sell Is Human", author:"Daniel Pink", cat:"Leadership & Development"},
+  {id:27, title:"Remarkably Bright Creatures", author:"Shelby Van Pelt", cat:"Fiction"},
+  {id:28, title:"Project Hail Mary", author:"Andy Weir", cat:"Fiction"},
+  {id:29, title:"Atmosphere", author:"Taylor Jenkins Reid", cat:"Fiction"},
+  {id:30, title:"Hooked", author:"Nir Eyal", cat:"Fiction"},
+  {id:31, title:"Dinner with King Tut", author:"Imogen Edwards-Jones", cat:"Narrative Nonfiction & Places"},
+  {id:32, title:"A Marriage at Sea", author:"William Clark Russell", cat:"Narrative Nonfiction & Places"},
+  {id:33, title:"Israel: Beauty, Light, and Luxury", author:"Assouline", cat:"Narrative Nonfiction & Places"},
+  {id:34, title:"Humans of New York", author:"Brandon Stanton", cat:"Narrative Nonfiction & Places"},
+  {id:35, title:"Iconic New York", author:"David Hanna", cat:"Narrative Nonfiction & Places"},
+  {id:36, title:"The Travel Book", author:"Lonely Planet", cat:"Narrative Nonfiction & Places"},
+];
+
+const CAT_CLASS = {
+  "Photography & Visual Arts":"cat-photo","Fashion & Design":"cat-fashion",
+  "Art & Creativity":"cat-art","Food & Food Styling":"cat-food",
+  "Film & Entertainment":"cat-film","AI & Technology":"cat-ai",
+  "Leadership & Development":"cat-leadership","Fiction":"cat-fiction",
+  "Narrative Nonfiction & Places":"cat-places"
+};
+
+let checkouts = JSON.parse(localStorage.getItem('cf_checkouts') || '{}');
+let activeTab = 'all';
+let pendingId = null;
+
+function save() { localStorage.setItem('cf_checkouts', JSON.stringify(checkouts)); }
+
+function setTab(t, el) {
+  activeTab = t;
+  document.querySelectorAll('.tab').forEach(x => x.classList.remove('active'));
+  el.classList.add('active');
+  render();
+}
+
+function filtered() {
+  const q = (document.getElementById('search').value || '').toLowerCase();
+  const cat = document.getElementById('catFilter').value;
+  return BOOKS.filter(b => {
+    const matchQ = !q || b.title.toLowerCase().includes(q) || b.author.toLowerCase().includes(q);
+    const matchCat = !cat || b.cat === cat;
+    const matchTab = activeTab === 'all' || (activeTab === 'available' && !checkouts[b.id]) || (activeTab === 'out' && checkouts[b.id]);
+    return matchQ && matchCat && matchTab;
+  });
+}
+
+function render() {
+  const total = BOOKS.length;
+  const out = Object.keys(checkouts).length;
+  document.getElementById('stats').innerHTML = `
+    <div class="stat"><div class="stat-n">${total}</div><div class="stat-l">Total books</div></div>
+    <div class="stat"><div class="stat-n" style="color:#1d9e75">${total - out}</div><div class="stat-l">Available</div></div>
+    <div class="stat"><div class="stat-n" style="color:#ba7517">${out}</div><div class="stat-l">Checked out</div></div>
+  `;
+  const books = filtered();
+  const list = document.getElementById('list');
+  if (!books.length) { list.innerHTML = '<div class="empty">No books match your search.</div>'; return; }
+  list.innerHTML = books.map(b => {
+    const co = checkouts[b.id];
+    const statusBadge = co
+      ? `<span class="status-badge checked-out">Out · ${co.name}</span>`
+      : `<span class="status-badge available">Available</span>`;
+    const btn = co
+      ? `<button class="btn btn-return" onclick="openReturn(${b.id})">Return</button>`
+      : `<button class="btn btn-checkout" onclick="openCheckout(${b.id})">Check out</button>`;
+    return `<div class="card">
+      <div class="card-title">${b.title}</div>
+      <div class="card-author">${b.author}</div>
+      <div class="card-bottom"><span class="cat-badge ${CAT_CLASS[b.cat]}">${b.cat}</span></div>
+      <div class="status-row">${statusBadge}${btn}</div>
+    </div>`;
+  }).join('');
+}
+
+function openCheckout(id) {
+  pendingId = id;
+  const b = BOOKS.find(x => x.id === id);
+  document.getElementById('sheetTitle').textContent = b.title;
+  document.getElementById('sheetAuthor').textContent = b.author;
+  document.getElementById('borrowerName').value = '';
+  document.getElementById('checkoutSheet').classList.add('open');
+  setTimeout(() => document.getElementById('borrowerName').focus(), 100);
+}
+function closeSheet() { document.getElementById('checkoutSheet').classList.remove('open'); pendingId = null; }
+
+function confirmCheckout() {
+  const name = document.getElementById('borrowerName').value.trim();
+  if (!name) { document.getElementById('borrowerName').focus(); return; }
+  const today = new Date().toLocaleDateString('en-US', {month:'short', day:'numeric', year:'numeric'});
+  checkouts[pendingId] = { name, date: today };
+  save();
+  closeSheet();
+  showToast('Checked out! Enjoy reading 📖');
+  render();
+}
+
+function openReturn(id) {
+  pendingId = id;
+  const b = BOOKS.find(x => x.id === id);
+  const co = checkouts[id];
+  document.getElementById('returnTitle').textContent = b.title;
+  document.getElementById('returnMeta').textContent = `Checked out by ${co.name} · ${co.date}`;
+  document.getElementById('returnSheet').classList.add('open');
+}
+function closeReturnSheet() { document.getElementById('returnSheet').classList.remove('open'); pendingId = null; }
+
+function confirmReturn() {
+  delete checkouts[pendingId];
+  save();
+  closeReturnSheet();
+  showToast('Book returned — thanks! 📚');
+  render();
+}
+
+function showToast(msg) {
+  const t = document.getElementById('toast');
+  t.textContent = msg;
+  t.style.display = 'block';
+  setTimeout(() => t.style.display = 'none', 2500);
+}
+
+document.getElementById('borrowerName').addEventListener('keydown', e => { if (e.key === 'Enter') confirmCheckout(); });
+document.getElementById('checkoutSheet').addEventListener('click', e => { if (e.target === document.getElementById('checkoutSheet')) closeSheet(); });
+document.getElementById('returnSheet').addEventListener('click', e => { if (e.target === document.getElementById('returnSheet')) closeReturnSheet(); });
+
+render();
+</script>
+</body>
+</html>
